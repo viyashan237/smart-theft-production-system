@@ -1,0 +1,120 @@
+
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// LCD configuration
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// Pin configuration
+const int PIR_PIN = 2;
+const int IR_PIN = 3;
+const int BUZZER_PIN = 8;
+
+// System variables
+bool alarmActive = false;
+unsigned long clearStartTime = 0;
+
+void setup() {
+
+  pinMode(PIR_PIN, INPUT);
+  pinMode(IR_PIN, INPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+
+  digitalWrite(BUZZER_PIN, LOW);
+
+  lcd.init();
+  lcd.backlight();
+
+  lcd.setCursor(0, 0);
+  lcd.print("THEFT PROTECTION");
+
+  lcd.setCursor(0, 1);
+  lcd.print("SYSTEM STARTING");
+
+  delay(2000);
+  lcd.clear();
+
+}
+
+void loop() {
+
+  int pirState = digitalRead(PIR_PIN);
+  int irState = digitalRead(IR_PIN);
+
+  // Detect objects or movement
+  bool pirDetected = (pirState == HIGH);
+
+  // Most IR obstacle modules are active LOW
+  bool irDetected = (irState == LOW);
+
+  bool objectDetected = pirDetected || irDetected;
+
+  if (objectDetected) {
+
+    alarmActive = true;
+    clearStartTime = 0;
+
+    digitalWrite(BUZZER_PIN, HIGH);
+
+    lcd.clear();
+
+    if (pirDetected && irDetected) {
+      lcd.setCursor(0, 0);
+      lcd.print("PIR + IR ALERT");
+    }
+    else if (pirDetected) {
+      lcd.setCursor(0, 0);
+      lcd.print("PIR DETECTED!");
+    }
+    else {
+      lcd.setCursor(0, 0);
+      lcd.print("IR DETECTED!");
+    }
+
+    lcd.setCursor(0, 1);
+    lcd.print("WARNING! ALERT");
+
+  }
+
+  else {
+
+    if (alarmActive) {
+
+      if (clearStartTime == 0) {
+        clearStartTime = millis();
+      }
+
+      // Stop alarm after 3 seconds
+      if (millis() - clearStartTime >= 3000) {
+
+        alarmActive = false;
+
+        digitalWrite(BUZZER_PIN, LOW);
+
+        lcd.clear();
+        lcd.setCursor(0, 0);
+        lcd.print("SYSTEM ON");
+
+        lcd.setCursor(0, 1);
+        lcd.print("SEARCHING...");
+
+      }
+    }
+
+    else {
+
+      digitalWrite(BUZZER_PIN, LOW);
+
+      lcd.setCursor(0, 0);
+      lcd.print("SYSTEM ON       ");
+
+      lcd.setCursor(0, 1);
+      lcd.print("SEARCHING...    ");
+
+    }
+
+  }
+
+  delay(100);
+
+}
